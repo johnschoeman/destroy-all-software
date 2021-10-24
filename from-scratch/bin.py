@@ -28,13 +28,16 @@ class BinPacker:
 
     def pack(self):
         flattened = self.flattened_bits()
-        str = "".join(flattened)
-        chunks = self.chunk(str)
-        rev = list(map(lambda x: x[::-1], chunks))
-        ints = list(map(lambda x: int(x, 2), rev))
+        bitstr = "".join(flattened)
+        chunks = list(map(lambda x: x.ljust(8, "0"), self.chunk(bitstr)))
+        ints = list(map(lambda x: int(x, 2), chunks))
         packed = pack("B"*len(ints), *ints)
-        print(packed)
-        return packed
+        # return str(packed)
+        print(f"packed: {packed}")
+        packedstr = packed.decode("cp1252")
+        print(f"strpacked: {packedstr}")
+        print(packedstr.encode("cp1252"))
+        return packedstr
 
     def chunk(self, str):
         n = 8
@@ -54,16 +57,27 @@ class BinPacker:
         for _ in range(bit_count):
             bits.append(int & 0x1)
             int >>= 1
-        return "".join(map(lambda x: str(x), bits))
+        return "".join(map(lambda x: str(x), bits[::-1]))
 
     def debug(self):
         print(self.bits)
+        print(self.pack())
 
 
 class BinUnpacker:
     def __init__(self, packed):
-        unpacked = list(unpack("B"*len(packed), packed))
-        self.bits = unpacked
+        # print(packed)
+        # encoded = packed.encode("ascii")
+        # print(encoded)
+        encoded = packed.encode("cp1252")
+        print(f"encoded: {encoded}")
+        # unpacked = list(unpack("B"*len(packed), packed))
+        unpacked = list(unpack("B"*len(encoded), encoded))
+        print(f"unpacked: {unpacked}")
+        binary_bytes = list(map(lambda byte: "{0:b}".format(byte).zfill(8), unpacked))
+        bitstr = "".join(binary_bytes)
+        bits = [bit for bit in bitstr]
+        self.bits = bits
 
     def int32(self):
         return self.int(32)
@@ -74,26 +88,51 @@ class BinUnpacker:
     def int8(self):
         return self.int(8)
 
-    def bits(self, count):
+    def get_bits(self, count):
         bits = self.bits[0:count]
-        self.bits = self.bits[count:-1]
-        return bits
+        self.bits = self.bits[count:]
+        return "".join(bits)
 
     def peek(self, n):
-        return self.bits[0:n]
+        return "".join(self.bits[0:n])
 
     def int(self, bit_count):
-        byte_count = bit_count // 8
-        bits, self.bits = self.bits[:byte_count], self.bits[byte_count:]
+        # print("".join(self.bits))
+        bits, nextbits = self.bits[:bit_count], self.bits[bit_count:]
+        # print("".join(nextbits))
+        self.bits = nextbits
+        bitstr = "".join(bits)
+        # print("bitstr")
+        # print(bitstr)
+        i = int(bitstr, 2)
+        return i
 
-        print(bits)
-        print(self.bits)
-        print(bits[::-1])
-
-        bits[::-1]:
+    def debug(self):
+        return "".join(self.bits)
 
 
 # packer = BinPacker()
-# packed = packer.int32(100).pack()
+# packer.int32(7)
+# packer.int8(4)
+# packer.add_bits("1111")
+# print(packer.debug())
+# packer.int8(8)
+# print(packer.debug())
+# packer.add_bits("01010101")
+# print(packer.debug())
+# packed = packer.pack()
 # print(packed)
+
+# unpacker = BinUnpacker(packed)
+# data_length = unpacker.int32()
+# print(data_length)
+# a = unpacker.int8()
+# print(a)
+# bitsa = unpacker.get_bits(a)
+# print(bitsa)
+# b = unpacker.int8()
+# print(b)
+# bitsb = unpacker.get_bits(b)
+# print(bitsb)
+
 

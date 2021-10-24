@@ -14,6 +14,7 @@
 from collections import namedtuple
 from functools import reduce
 from numpy import *
+import sys
 
 from bin import BinPacker, BinUnpacker
 
@@ -57,10 +58,6 @@ def lookup_byte(table, byte):
         if row.byte == byte:
             return row.bits
 
-def lookup_bits(table, bits):
-    for row in table:
-        if row.bits == bits:
-            return row.byte
 
 def uniq(l):
     result = []
@@ -84,47 +81,80 @@ def compress(data):
     packer = BinPacker()
 
     data_length = len(data)
-
     bytes = bytearray(data.encode())
 
     packer.int32(data_length)
+    pack_table(table, packer)
 
-    for _, byte in enumerate(bytes):
+    for i, byte in enumerate(bytes):
         bits = lookup_byte(table, byte)
         packer.add_bits(bits)
 
-    packer.debug()
-
     return packer.pack()
 
-
-def decompress(table, data):
+def decompress(data):
+    print(data)
     unpacker = BinUnpacker(data)
     data_length = unpacker.int32()
+    table = unpack_table(unpacker)
 
-    print(data_length)
+    result = []
+    for _ in range(data_length):
+        next_byte = consume_next(table, unpacker)
+        char = chr(next_byte)
+        result.append(char)
 
-    if data:
-        [next_byte, next_data] = consume_next(table, data)
-        return chr(next_byte) + decompress(table, next_data)
-    else:
-        return ""
+    return "".join(result)
 
-def consume_next(table, data):
-    for i in range(len(data)):
-        bits = data[0:(i+1)]
-        maybe_byte = lookup_bits(table, bits)
-        # print(maybe_byte, bits)
-        if maybe_byte:
-            return [maybe_byte, data[(i+1):]]
+def pack_table(table, packer):
+    packer.int8(len(table) - 1)
+    for _, row in enumerate(table):
+        packer.int8(row.byte)
+        packer.int8(len(row.bits))
+        packer.add_bits(row.bits)
 
-data = "abbcccc"
+def unpack_table(unpacker):
+    table_length = unpacker.int8() + 1
+    table = []
+    for i in range(table_length):
+        # print("-----------------")
+        # print(i)
+        # print(unpacker.debug())
+        byte = unpacker.int8()
+        # print(f"byte: {byte}")
+        bit_count = unpacker.int8()
+        # print(f"bit count: {bit_count}")
+        bits = unpacker.get_bits(bit_count)
+        # print(f"bits {bits}")
+        table.append(TableRow(byte, bits))
+        # print("-----------------")
+    return table
 
-compressed = compress(data)
-print(compressed)
+def consume_next(table, unpacker):
+    for row in table:
+        if row.bits == unpacker.peek(len(row.bits)):
+            unpacker.get_bits(len(row.bits))
+            return row.byte
 
-table = build_table(build_tree(data))
-print(table)
 
-decompressed = decompress(table, compressed)
-print(decompressed)
+# data = "abbcccc"
+
+# compressed = compress(data)
+# print(compressed)
+
+# table = build_table(build_tree(data))
+# print(table)
+
+# decompressed = decompress(compressed)
+# print(decompressed)
+
+if len(sys.argv) > 1 and sys.argv[1] == "compress":
+    for data in sys.stdin:
+        compressed = compress(data)
+        sys.stdout.write(compressed)
+else:
+    for data in sys.stdin:
+        print(data)
+        decompressed = decompress(data)
+        sys.stdout.write(decompress)
+
