@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 from struct import pack, unpack
+import binascii
 
 class BinPacker:
     def __init__(self):
@@ -31,13 +32,32 @@ class BinPacker:
         bitstr = "".join(flattened)
         chunks = list(map(lambda x: x.ljust(8, "0"), self.chunk(bitstr)))
         ints = list(map(lambda x: int(x, 2), chunks))
-        packed = pack("B"*len(ints), *ints)
-        # return str(packed)
-        print(f"packed: {packed}")
-        packedstr = packed.decode("cp1252")
-        print(f"strpacked: {packedstr}")
-        print(packedstr.encode("cp1252"))
-        return packedstr
+
+        return self.mypack(ints)
+
+
+        # packedbytes = bytes(ints)
+        # print(packedbytes)
+
+        # myhex = binascii.hexlify(packedbytes)
+        # print(f"packed: {str(myhex)}")
+        # return str(myhex)
+        # return myhex
+
+        # mystr = binascii.b2a_base64(packedbytes)
+        # print(mystr)
+        # return str(mystr)
+
+        # packed = pack("B"*len(ints), *ints)
+        # # return str(packed)
+        # print(f"packed: {packed}")
+        # packedstr = packed.decode("cp1252")
+        # print(f"strpacked: {packedstr}")
+        # print(packedstr.encode("cp1252"))
+        # return packedstr
+
+    def mypack(self,ints):
+        return "".join(chr(i) for i in ints)
 
     def chunk(self, str):
         n = 8
@@ -66,18 +86,31 @@ class BinPacker:
 
 class BinUnpacker:
     def __init__(self, packed):
+        print("-----------")
         # print(packed)
         # encoded = packed.encode("ascii")
         # print(encoded)
-        encoded = packed.encode("cp1252")
-        print(f"encoded: {encoded}")
+        # encoded = packed.encode("cp1252")
+        # print(f"encoded: {encoded}")
         # unpacked = list(unpack("B"*len(packed), packed))
-        unpacked = list(unpack("B"*len(encoded), encoded))
-        print(f"unpacked: {unpacked}")
-        binary_bytes = list(map(lambda byte: "{0:b}".format(byte).zfill(8), unpacked))
+        # unpacked = list(unpack("B"*len(encoded), encoded))
+        # print(f"unpacked: {unpacked}")
+        ints = self.unpack(packed)
+        binary_bytes = list(map(lambda byte: "{0:b}".format(byte).zfill(8), ints))
         bitstr = "".join(binary_bytes)
         bits = [bit for bit in bitstr]
+
+        # print(packed)
+        # b = bytes.fromhex(packed)
+        # print(b)
+        # foo = binascii.unhexlify(packed).decode()
+
+        print(f"bits: {bits}")
+
         self.bits = bits
+
+    def unpack(self, chars):
+        return [ord(c) for c in chars]
 
     def int32(self):
         return self.int(32)

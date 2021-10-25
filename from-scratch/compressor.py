@@ -93,7 +93,7 @@ def compress(data):
     return packer.pack()
 
 def decompress(data):
-    print(data)
+    # print(data)
     unpacker = BinUnpacker(data)
     data_length = unpacker.int32()
     table = unpack_table(unpacker)
@@ -154,7 +154,7 @@ if len(sys.argv) > 1 and sys.argv[1] == "compress":
         sys.stdout.write(compressed)
 else:
     for data in sys.stdin:
-        print(data)
+        print(f"data {data}")
         decompressed = decompress(data)
-        sys.stdout.write(decompress)
+        sys.stdout.write(decompressed)
 
